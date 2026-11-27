@@ -8,7 +8,7 @@ Typical uses are testing how applications, filters and LLM pipelines handle hidd
 
 ## Build
 
-Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+Requires the [.NET 10 or .NET 11 SDK](https://dotnet.microsoft.com/download). The .NET 11 SDK builds for both runtimes; the .NET 10 SDK builds for .NET 10 only.
 
 ```sh
 git clone https://github.com/malaker/univeil.git
@@ -16,10 +16,10 @@ cd univeil
 dotnet build -c Release
 ```
 
-The executable is written to `bin/Release/net11.0/`. You can also run it without a separate build step:
+The executable is written to `bin/Release/<framework>/`, for example `bin/Release/net10.0/`. You can also run it without a separate build step:
 
 ```sh
-dotnet run -- "Hello world"
+dotnet run -f net10.0 -- "Hello world"
 ```
 
 ## Tests
