@@ -70,12 +70,15 @@ internal static class Program
             var textTokens = result.GetResult(textArgument)?.Tokens;
             if (textTokens is not null)
             {
-                var preDoubleDash = doubleDashIndex >= 0 ? args[..doubleDashIndex] : args;
-                foreach (var token in textTokens)
+                // Everything after '--' is literal text, so only the tokens before it are checked
+                int literalCount = doubleDashIndex >= 0 ? args.Length - doubleDashIndex - 1 : 0;
+                int checkedCount = Math.Max(0, textTokens.Count - literalCount);
+                for (int i = 0; i < checkedCount; i++)
                 {
-                    if (token.Value.StartsWith('-') && Array.IndexOf(preDoubleDash, token.Value) >= 0)
+                    string value = textTokens[i].Value;
+                    if (value.StartsWith('-'))
                     {
-                        result.AddError($"Unrecognized option '{token.Value}'. Use '--' before text starting with '-'.");
+                        result.AddError($"Unrecognized option '{value}'. Use '--' before text starting with '-'.");
                         break;
                     }
                 }
@@ -150,7 +153,9 @@ internal static class Program
             {
                 foreach (Rune rune in skipped)
                 {
-                    Console.Error.WriteLine($"[Skipped] Character '{rune}' (U+{rune.Value:X4}) is outside printable ASCII.");
+                    // Never echo control characters raw: they break the message and can carry terminal escapes
+                    string shown = Rune.IsControl(rune) ? "control character" : $"Character '{rune}'";
+                    Console.Error.WriteLine($"[Skipped] {shown} (U+{rune.Value:X4}) is outside printable ASCII.");
                 }
             }
         }
@@ -200,7 +205,7 @@ internal static class Program
             catch (Exception ex)
             {
                 inputText = string.Empty;
-                error = $"Error reading input file: {ex.Message}";
+                error = $"Cannot read input file: {ex.Message}";
                 return false;
             }
         }
@@ -215,6 +220,17 @@ internal static class Program
         if (Console.IsInputRedirected)
         {
             inputText = Console.In.ReadToEnd();
+
+            // Drop the single trailing newline that shells append to piped text (e.g. 'echo hi | univeil')
+            if (inputText.EndsWith('\n'))
+            {
+                inputText = inputText[..^1];
+                if (inputText.EndsWith('\r'))
+                {
+                    inputText = inputText[..^1];
+                }
+            }
+
             error = null;
             return true;
         }
