@@ -30,11 +30,12 @@ dotnet run -f net10.0 -- "Hello world"
 dotnet test tests/Univeil.Tests
 ```
 
-The suite covers the codec directly and runs the built CLI end to end. The test project targets modern .NET only; to run the CLI tests against the .NET Framework executable, point `UNIVEIL_TEST_EXE` at it:
+The suite covers the codec directly and runs the built CLI end to end. The test project targets modern .NET only; to run the CLI tests against the .NET Framework executable, set `UNIVEIL_TEST_EXE` to its absolute path (PowerShell):
 
-```sh
+```powershell
 dotnet build
-UNIVEIL_TEST_EXE=bin/Debug/net48/univeil.exe dotnet test tests/Univeil.Tests -f net10.0
+$env:UNIVEIL_TEST_EXE = "$PWD\bin\Debug\net48\univeil.exe"
+dotnet test tests/Univeil.Tests -f net10.0
 ```
 
 ## Usage
