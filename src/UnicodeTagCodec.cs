@@ -12,32 +12,30 @@ public static class UnicodeTagCodec
     private const int MaxAscii = 126;
     private const int MinTag = TagOffset + MinAscii;
     private const int MaxTag = TagOffset + MaxAscii;
+    private const int ReplacementCharacter = 0xFFFD;
 
     /// <summary>
-    /// Encodes printable ASCII runes (32–126) into invisible Unicode Tag characters.
-    /// Non-printable or non-ASCII runes are skipped and returned in <paramref name="skipped"/>.
+    /// Encodes printable ASCII characters (32–126) into invisible Unicode Tag characters.
+    /// Other characters are skipped and their code points returned in <paramref name="skipped"/>.
     /// </summary>
-    public static string Encode(string text, out IReadOnlyList<Rune> skipped)
+    public static string Encode(string text, out IReadOnlyList<int> skipped)
     {
         var sb = new StringBuilder();
-        var skippedRunes = new List<Rune>();
-        Span<char> utf16Buffer = stackalloc char[2];
+        var skippedCodePoints = new List<int>();
 
-        foreach (Rune rune in text.EnumerateRunes())
+        foreach (int codePoint in EnumerateCodePoints(text))
         {
-            if (rune.Value is >= MinAscii and <= MaxAscii)
+            if (codePoint is >= MinAscii and <= MaxAscii)
             {
-                var tagRune = new Rune(TagOffset + rune.Value);
-                int written = tagRune.EncodeToUtf16(utf16Buffer);
-                sb.Append(utf16Buffer[..written]);
+                sb.Append(char.ConvertFromUtf32(TagOffset + codePoint));
             }
             else
             {
-                skippedRunes.Add(rune);
+                skippedCodePoints.Add(codePoint);
             }
         }
 
-        skipped = skippedRunes;
+        skipped = skippedCodePoints;
         return sb.ToString();
     }
 
@@ -49,14 +47,39 @@ public static class UnicodeTagCodec
     {
         var sb = new StringBuilder();
 
-        foreach (Rune rune in invisibleText.EnumerateRunes())
+        foreach (int codePoint in EnumerateCodePoints(invisibleText))
         {
-            if (rune.Value is >= MinTag and <= MaxTag)
+            if (codePoint is >= MinTag and <= MaxTag)
             {
-                sb.Append((char)(rune.Value - TagOffset));
+                sb.Append((char)(codePoint - TagOffset));
             }
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Yields the Unicode code points of a UTF-16 string. An unpaired surrogate yields U+FFFD.
+    /// Written by hand because System.Text.Rune is not available on .NET Framework.
+    /// </summary>
+    private static IEnumerable<int> EnumerateCodePoints(string text)
+    {
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (!char.IsSurrogate(c))
+            {
+                yield return c;
+            }
+            else if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                yield return char.ConvertToUtf32(c, text[i + 1]);
+                i++;
+            }
+            else
+            {
+                yield return ReplacementCharacter;
+            }
+        }
     }
 }

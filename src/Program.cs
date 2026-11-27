@@ -76,7 +76,7 @@ internal static class Program
                 for (int i = 0; i < checkedCount; i++)
                 {
                     string value = textTokens[i].Value;
-                    if (value.StartsWith('-'))
+                    if (value.Length > 0 && value[0] == '-')
                     {
                         result.AddError($"Unrecognized option '{value}'. Use '--' before text starting with '-'.");
                         break;
@@ -114,7 +114,7 @@ internal static class Program
             return 1;
         }
 
-        var optionArgs = doubleDashIndex >= 0 ? args[..doubleDashIndex] : args;
+        var optionArgs = doubleDashIndex >= 0 ? args.Take(doubleDashIndex).ToArray() : args;
         bool helpRequested = Array.Exists(optionArgs, static a => a is "--help" or "-h" or "-?");
         bool quietRequested = Array.Exists(optionArgs, static a => a is "--quiet" or "-q");
         if (helpRequested && !quietRequested)
@@ -148,14 +148,15 @@ internal static class Program
         }
         else
         {
-            result = UnicodeTagCodec.Encode(inputText, out IReadOnlyList<Rune> skipped);
+            result = UnicodeTagCodec.Encode(inputText, out IReadOnlyList<int> skipped);
             if (!quiet)
             {
-                foreach (Rune rune in skipped)
+                foreach (int codePoint in skipped)
                 {
                     // Never echo control characters raw: they break the message and can carry terminal escapes
-                    string shown = Rune.IsControl(rune) ? "control character" : $"Character '{rune}'";
-                    Console.Error.WriteLine($"[Skipped] {shown} (U+{rune.Value:X4}) is outside printable ASCII.");
+                    bool isControl = codePoint <= char.MaxValue && char.IsControl((char)codePoint);
+                    string shown = isControl ? "control character" : $"Character '{char.ConvertFromUtf32(codePoint)}'";
+                    Console.Error.WriteLine($"[Skipped] {shown} (U+{codePoint:X4}) is outside printable ASCII.");
                 }
             }
         }
@@ -222,12 +223,12 @@ internal static class Program
             inputText = Console.In.ReadToEnd();
 
             // Drop the single trailing newline that shells append to piped text (e.g. 'echo hi | univeil')
-            if (inputText.EndsWith('\n'))
+            if (inputText.EndsWith("\n", StringComparison.Ordinal))
             {
-                inputText = inputText[..^1];
-                if (inputText.EndsWith('\r'))
+                inputText = inputText.Substring(0, inputText.Length - 1);
+                if (inputText.EndsWith("\r", StringComparison.Ordinal))
                 {
-                    inputText = inputText[..^1];
+                    inputText = inputText.Substring(0, inputText.Length - 1);
                 }
             }
 

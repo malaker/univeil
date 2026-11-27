@@ -3,8 +3,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <!-- net11.0 is added only when the installed SDK can target it, so the .NET 10 SDK alone can build -->
-    <TargetFrameworks>net10.0</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">net48;net10.0;net11.0</TargetFrameworks>
+    <!-- Pinned so every target, including .NET Framework (default C# 7.3), compiles the same language -->
+    <LangVersion>14.0</LangVersion>
     <RootNamespace>Univeil</RootNamespace>
     <AssemblyName>univeil</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -12,6 +14,11 @@
     <!-- The test project lives under tests/ and must not be compiled into the CLI -->
     <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Implicit usings include System.Net.Http, which .NET Framework does not reference by default -->
+    <Using Remove="System.Net.Http" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.CommandLine" Version="3.0.0" />

@@ -8,7 +8,9 @@ Typical uses are testing how applications, filters and LLM pipelines handle hidd
 
 ## Build
 
-Requires the [.NET 10 or .NET 11 SDK](https://dotnet.microsoft.com/download). The .NET 11 SDK builds for both runtimes; the .NET 10 SDK builds for .NET 10 only.
+Requires the [.NET 10 or .NET 11 SDK](https://dotnet.microsoft.com/download). The .NET 11 SDK builds for .NET 11, .NET 10 and .NET Framework 4.8; the .NET 10 SDK builds for .NET 10 and .NET Framework 4.8.
+
+The .NET Framework build (`bin/Release/net48/univeil.exe`) runs on Windows without installing a .NET runtime, since .NET Framework 4.8 ships with Windows 10 and 11.
 
 ```sh
 git clone https://github.com/malaker/univeil.git
@@ -28,7 +30,12 @@ dotnet run -f net10.0 -- "Hello world"
 dotnet test tests/Univeil.Tests
 ```
 
-The suite covers the codec directly and runs the built CLI end to end.
+The suite covers the codec directly and runs the built CLI end to end. The test project targets modern .NET only; to run the CLI tests against the .NET Framework executable, point `UNIVEIL_TEST_EXE` at it:
+
+```sh
+dotnet build
+UNIVEIL_TEST_EXE=bin/Debug/net48/univeil.exe dotnet test tests/Univeil.Tests -f net10.0
+```
 
 ## Usage
 

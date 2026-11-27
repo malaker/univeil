@@ -59,7 +59,7 @@ public class UnicodeTagCodecTests
         string encoded = UnicodeTagCodec.Encode("zażółć", out var skipped);
 
         Assert.Equal("za", UnicodeTagCodec.Decode(encoded));
-        Assert.Equal([new Rune('ż'), new Rune('ó'), new Rune('ł'), new Rune('ć')], skipped);
+        Assert.Equal([0x017C, 0x00F3, 0x0142, 0x0107], skipped);
     }
 
     [Theory]
@@ -75,16 +75,31 @@ public class UnicodeTagCodecTests
         string encoded = UnicodeTagCodec.Encode(input, out var skipped);
 
         Assert.Equal("ab", UnicodeTagCodec.Decode(encoded));
-        Assert.Equal([new Rune(codePoint)], skipped);
+        Assert.Equal([codePoint], skipped);
     }
 
     [Fact]
-    public void Encode_ReportsSupplementaryCharacterAsSingleRune()
+    public void Encode_ReportsSupplementaryCharacterAsSingleCodePoint()
     {
         string encoded = UnicodeTagCodec.Encode("a😀b", out var skipped);
 
         Assert.Equal("ab", UnicodeTagCodec.Decode(encoded));
-        Assert.Equal([new Rune(0x1F600)], skipped);
+        Assert.Equal([0x1F600], skipped);
+    }
+
+    // The surrogate is passed as a number: a lone surrogate cannot be stored in attribute metadata
+    [Theory]
+    [InlineData(0xD83D, false)] // lone high surrogate
+    [InlineData(0xDE00, false)] // lone low surrogate
+    [InlineData(0xD83D, true)] // high surrogate at end of input
+    public void Encode_ReportsUnpairedSurrogateAsReplacementCharacter(int surrogate, bool atEnd)
+    {
+        string input = atEnd ? "ab" + (char)surrogate : "a" + (char)surrogate + "b";
+
+        string encoded = UnicodeTagCodec.Encode(input, out var skipped);
+
+        Assert.Equal("ab", UnicodeTagCodec.Decode(encoded));
+        Assert.Equal([0xFFFD], skipped);
     }
 
     [Fact]

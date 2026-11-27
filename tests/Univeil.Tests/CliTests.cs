@@ -17,10 +17,15 @@ public class CliTests
     /// </summary>
     private static CliResult Run(string[] args, string? stdin = null)
     {
-        string cliPath = Path.Combine(AppContext.BaseDirectory, "univeil.dll");
-        Assert.True(File.Exists(cliPath), $"CLI assembly not found at '{cliPath}'.");
+        // UNIVEIL_TEST_EXE points the suite at another build, e.g. the .NET Framework univeil.exe
+        string? externalExe = Environment.GetEnvironmentVariable("UNIVEIL_TEST_EXE");
+        bool useExternalExe = !string.IsNullOrEmpty(externalExe);
+        string cliPath = useExternalExe
+            ? Path.GetFullPath(externalExe!)
+            : Path.Combine(AppContext.BaseDirectory, "univeil.dll");
+        Assert.True(File.Exists(cliPath), $"CLI not found at '{cliPath}'.");
 
-        var startInfo = new ProcessStartInfo("dotnet")
+        var startInfo = new ProcessStartInfo(useExternalExe ? cliPath : "dotnet")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -31,7 +36,11 @@ public class CliTests
             UseShellExecute = false,
             CreateNoWindow = true
         };
-        startInfo.ArgumentList.Add(cliPath);
+        if (!useExternalExe)
+        {
+            startInfo.ArgumentList.Add(cliPath);
+        }
+
         foreach (string arg in args)
         {
             startInfo.ArgumentList.Add(arg);
