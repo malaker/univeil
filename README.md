@@ -22,6 +22,14 @@ The executable is written to `bin/Release/net11.0/`. You can also run it without
 dotnet run -- "Hello world"
 ```
 
+## Tests
+
+```sh
+dotnet test tests/Univeil.Tests
+```
+
+The suite covers the codec directly and runs the built CLI end to end.
+
 ## Usage
 
 ```
